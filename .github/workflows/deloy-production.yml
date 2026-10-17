@@ -37,14 +37,14 @@ jobs:
       - name: Checkout code (để lấy file docker-compose.yml)
         uses: actions/checkout@v4
 
-      - name: Copy docker-compose.yml to VPS
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.SSH_KEY }}
-          source: "docker-compose.yml"
-          target: /home/production/api-pj2-chat-app
+      # - name: Copy docker-compose.yml to VPS
+      #   uses: appleboy/scp-action@v0.1.7
+      #   with:
+      #     host: ${{ secrets.SSH_HOST }}
+      #     username: ${{ secrets.VPS_USER }}
+      #     key: ${{ secrets.SSH_KEY }}
+      #     source: "docker-compose.yml"
+      #     target: /home/production/api-pj2-chat-app
 
       - name: Deploy via SSH to VPS
         uses: appleboy/ssh-action@v1.2.0

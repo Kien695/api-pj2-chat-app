@@ -728,9 +728,9 @@ io.on("connection", async (socket) => {
       },
     );
     registerAsyncSocketHandler(socket, "callToUser", async (data, acknowledgement) => {
-      const { calleeId, signal, type } = validateCallRequest(data, userId);
+      const { calleeId, signal, type, roomChatId } = validateCallRequest(data, userId);
       await enforceSocketRateLimit("callStart", userId);
-      await requireCallPermission(userId, calleeId);
+      await requireCallPermission(userId, calleeId, roomChatId);
 
       if (!(await isPresenceOnline({ userId: calleeId }))) {
         socket.emit("userUnavailable", { message: "Người dùng hiện không trực tuyến" });

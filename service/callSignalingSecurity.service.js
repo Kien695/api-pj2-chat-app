@@ -47,13 +47,18 @@ const validateCallRequest = (payload, actorId) => {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     invalidCall("INVALID_CALL_REQUEST", "Yêu cầu cuộc gọi không hợp lệ");
   }
-  if (!["audio", "video"].includes(payload.type)) {
+  const type = payload.type === "voice" ? "audio" : payload.type;
+  if (!["audio", "video"].includes(type)) {
     invalidCall("INVALID_CALL_TYPE", "Loại cuộc gọi không hợp lệ");
+  }
+  if (payload.roomChatId != null && !mongoose.isValidObjectId(payload.roomChatId)) {
+    invalidCall("INVALID_CALL_ROOM", "Phòng chat cuộc gọi không hợp lệ");
   }
   return {
     calleeId: validateCallTarget(payload.callToUserId, actorId),
     signal: validateSignal(payload.signalData),
-    type: payload.type,
+    type,
+    roomChatId: payload.roomChatId?.toString(),
   };
 };
 
@@ -83,12 +88,15 @@ const validateCallAction = (payload) => {
 const requireCallPermission = async (
   callerId,
   calleeId,
+  roomChatId,
   roomModel = RoomChat,
 ) => {
-  const room = await roomModel.exists({
+  const query = {
     typeRoom: "friend",
     "users.user_id": { $all: [callerId, calleeId] },
-  });
+  };
+  if (roomChatId) query._id = roomChatId;
+  const room = await roomModel.exists(query);
   if (!room) {
     throw new CallSignalingError(
       403,
