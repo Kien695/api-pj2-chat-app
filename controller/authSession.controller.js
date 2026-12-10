@@ -50,7 +50,7 @@ const requireCurrentSession = (res) => {
   }
   return res.locals.sessionId;
 };
-
+//Danh sách thiết bị đang đăng nhập
 module.exports.list = async (_req, res) => {
   try {
     const currentSessionId = requireCurrentSession(res);
@@ -58,13 +58,15 @@ module.exports.list = async (_req, res) => {
       userId: res.locals.userId,
       currentSessionId,
     });
-    return res.status(200).json({ success: true, error: false, data: sessions });
+    return res
+      .status(200)
+      .json({ success: true, error: false, data: sessions });
   } catch (error) {
     if (sendAuthSessionError(res, error)) return;
     return sendInternalServerError(res, error, "Auth session listing failed");
   }
 };
-
+//Đăng xuất thiết bị khác
 module.exports.revokeOne = async (req, res) => {
   try {
     const currentSessionId = requireCurrentSession(res);
@@ -82,10 +84,14 @@ module.exports.revokeOne = async (req, res) => {
     return res.status(200).json({ success: true, error: false });
   } catch (error) {
     if (sendAuthSessionError(res, error)) return;
-    return sendInternalServerError(res, error, "Auth session revocation failed");
+    return sendInternalServerError(
+      res,
+      error,
+      "Auth session revocation failed",
+    );
   }
 };
-
+//Đăng xuất tất cả thiết bị khác
 module.exports.revokeOthers = async (_req, res) => {
   try {
     const currentSessionId = requireCurrentSession(res);
@@ -113,6 +119,10 @@ module.exports.revokeOthers = async (_req, res) => {
     });
   } catch (error) {
     if (sendAuthSessionError(res, error)) return;
-    return sendInternalServerError(res, error, "Auth session revocation failed");
+    return sendInternalServerError(
+      res,
+      error,
+      "Auth session revocation failed",
+    );
   }
 };

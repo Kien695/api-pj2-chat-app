@@ -31,7 +31,7 @@ const sendMessageSearchError = (res, error) => {
   });
   return true;
 };
-
+//Tim kiếm tin nhắn trong phòng chat
 module.exports.search = async (req, res) => {
   try {
     const result = await searchRoomMessages({
@@ -40,20 +40,29 @@ module.exports.search = async (req, res) => {
       cursor: req.query.cursor,
       limit: req.query.limit,
     });
-    return res.status(200).json({ success: true, data: result.messages, total: result.total, pagination: result.pagination });
+    return res.status(200).json({
+      success: true,
+      data: result.messages,
+      total: result.total,
+      pagination: result.pagination,
+    });
   } catch (error) {
     if (sendMessageSearchError(res, error)) return;
     return sendInternalServerError(res, error, "Search room messages failed");
   }
 };
-
+//Lấy ngữ cảnh tin nhắn
 module.exports.context = async (req, res) => {
   try {
     const result = await getMessageContext({
       roomId: req.params.roomChatId,
       messageId: req.params.messageId,
     });
-    return res.status(200).json({ success: true, data: result.messages, targetMessageId: result.targetMessageId });
+    return res.status(200).json({
+      success: true,
+      data: result.messages,
+      targetMessageId: result.targetMessageId,
+    });
   } catch (error) {
     if (sendMessageSearchError(res, error)) return;
     return sendInternalServerError(res, error, "Get message context failed");
@@ -97,7 +106,7 @@ module.exports.index = async (req, res) => {
         path: "users.user_id",
         select: "name email avatar date_of_birth gender mobile lastActive ",
       });
-   
+
     if (!room) {
       return res.status(404).json({
         success: false,
@@ -164,7 +173,7 @@ module.exports.index = async (req, res) => {
     return sendInternalServerError(res, error, "Get chat failed");
   }
 };
-
+//lấy các tin nhắn bị bỏ lỡ sau một cursor
 module.exports.sync = async (req, res) => {
   try {
     const roomChatId = req.params.roomChatId;
@@ -253,6 +262,10 @@ module.exports.createImages = async (req, res) => {
       console.error("Rejected chat image upload cleanup failed", cleanupError);
     });
     if (sendRoomAuthorizationError(res, error)) return;
-    return sendInternalServerError(res, error, "Create chat image upload failed");
+    return sendInternalServerError(
+      res,
+      error,
+      "Create chat image upload failed",
+    );
   }
 };

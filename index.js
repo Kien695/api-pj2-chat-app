@@ -39,7 +39,9 @@ const { setShuttingDown } = require("./service/healthCheck.service");
 const {
   createRequestObservabilityMiddleware,
 } = require("./middleware/requestObservability.middleware");
-const { registerProcessFailureHandlers } = require("./service/processFailure.service");
+const {
+  registerProcessFailureHandlers,
+} = require("./service/processFailure.service");
 const {
   validatePushNotificationConfig,
 } = require("./service/pushNotification.service");
@@ -56,6 +58,7 @@ app.use(express.json());
 
 app.use(cookieParser());
 app.use(helmet());
+//Middleware này giống như một hệ thống nhật ký cho từng HTTP request. Nó giúp bạn biết request nào được gọi, mất bao lâu, trả về mã gì
 app.use(createRequestObservabilityMiddleware());
 
 let isShuttingDown = false;

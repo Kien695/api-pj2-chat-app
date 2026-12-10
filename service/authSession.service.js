@@ -5,7 +5,13 @@ const AuthSession = require("../model/auth-session.model");
 const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const LOGIN_METHODS = new Set(["password", "google", "qr", "passkey", "legacy"]);
+const LOGIN_METHODS = new Set([
+  "password",
+  "google",
+  "qr",
+  "passkey",
+  "legacy",
+]);
 
 class AuthSessionError extends Error {
   constructor(code, message, status = 400) {
@@ -18,7 +24,10 @@ class AuthSessionError extends Error {
 
 const hashSessionSecret = (value) => {
   if (typeof value !== "string" || value.length === 0 || value.length > 4096) {
-    throw new AuthSessionError("INVALID_SESSION_SECRET", "Session secret is invalid");
+    throw new AuthSessionError(
+      "INVALID_SESSION_SECRET",
+      "Session secret is invalid",
+    );
   }
   return crypto.createHash("sha256").update(value).digest("hex");
 };
@@ -31,7 +40,12 @@ const normalizeOptionalUuid = (value) => {
   return value.toLowerCase();
 };
 
-const normalizeSessionMetadata = ({ deviceId, deviceInfo, loginMethod, ipAddress } = {}) => ({
+const normalizeSessionMetadata = ({
+  deviceId,
+  deviceInfo,
+  loginMethod,
+  ipAddress,
+} = {}) => ({
   deviceId: normalizeOptionalUuid(deviceId),
   deviceInfo:
     typeof deviceInfo === "string" && deviceInfo.trim()
@@ -45,20 +59,35 @@ const normalizeSessionMetadata = ({ deviceId, deviceInfo, loginMethod, ipAddress
 });
 
 const validateIdentity = (userId, sessionId) => {
-  if (!mongoose.isValidObjectId(userId) || !UUID_PATTERN.test(sessionId || "")) {
-    throw new AuthSessionError("INVALID_SESSION_IDENTITY", "Session identity is invalid");
+  if (
+    !mongoose.isValidObjectId(userId) ||
+    !UUID_PATTERN.test(sessionId || "")
+  ) {
+    throw new AuthSessionError(
+      "INVALID_SESSION_IDENTITY",
+      "Session identity is invalid",
+    );
   }
 };
 
 const createAuthSession = async (
-  { userId, sessionId = crypto.randomUUID(), refreshToken, expiresAt, metadata },
+  {
+    userId,
+    sessionId = crypto.randomUUID(),
+    refreshToken,
+    expiresAt,
+    metadata,
+  },
   model = AuthSession,
   now = new Date(),
 ) => {
   validateIdentity(userId, sessionId);
   const expiry = expiresAt instanceof Date ? expiresAt : new Date(expiresAt);
   if (Number.isNaN(expiry.getTime()) || expiry <= now) {
-    throw new AuthSessionError("INVALID_SESSION_EXPIRY", "Session expiry is invalid");
+    throw new AuthSessionError(
+      "INVALID_SESSION_EXPIRY",
+      "Session expiry is invalid",
+    );
   }
   return model.create({
     sessionId: sessionId.toLowerCase(),
@@ -91,7 +120,12 @@ const touchAuthSession = async (
 ) => {
   validateIdentity(userId, sessionId);
   return model.updateOne(
-    { userId, sessionId: sessionId.toLowerCase(), revokedAt: null, expiresAt: { $gt: now } },
+    {
+      userId,
+      sessionId: sessionId.toLowerCase(),
+      revokedAt: null,
+      expiresAt: { $gt: now },
+    },
     { $set: { lastUsedAt: now } },
   );
 };
@@ -114,7 +148,10 @@ const revokeAllAuthSessions = async (
   now = new Date(),
 ) => {
   if (!mongoose.isValidObjectId(userId)) {
-    throw new AuthSessionError("INVALID_SESSION_IDENTITY", "Session identity is invalid");
+    throw new AuthSessionError(
+      "INVALID_SESSION_IDENTITY",
+      "Session identity is invalid",
+    );
   }
   return model.updateMany(
     { userId, revokedAt: null },
@@ -128,11 +165,16 @@ const listActiveAuthSessions = async (
   now = new Date(),
 ) => {
   if (!mongoose.isValidObjectId(userId)) {
-    throw new AuthSessionError("INVALID_SESSION_IDENTITY", "Session identity is invalid");
+    throw new AuthSessionError(
+      "INVALID_SESSION_IDENTITY",
+      "Session identity is invalid",
+    );
   }
   const sessions = await model
     .find({ userId, revokedAt: null, expiresAt: { $gt: now } })
-    .select("sessionId deviceId deviceInfo loginMethod lastUsedAt expiresAt createdAt")
+    .select(
+      "sessionId deviceId deviceInfo loginMethod lastUsedAt expiresAt createdAt",
+    )
     .sort({ lastUsedAt: -1 })
     .lean();
   return sessions.map((session) => ({
@@ -173,7 +215,11 @@ const revokeOtherAuthSession = async (
     { $set: { revokedAt: now, revokeReason: "remote_logout" } },
   );
   if (result.matchedCount !== 1) {
-    throw new AuthSessionError("SESSION_NOT_FOUND", "Session was not found", 404);
+    throw new AuthSessionError(
+      "SESSION_NOT_FOUND",
+      "Session was not found",
+      404,
+    );
   }
   return true;
 };

@@ -52,7 +52,8 @@ module.exports.createQr = async (req, res) => {
     const sessionId = crypto.randomUUID();
     const { subscriberToken, subscriberTokenHash } =
       createSubscriberCredential();
-    const deviceInfo = req.body.deviceInfo || req.headers["user-agent"] || "Máy tính (Web)";
+    const deviceInfo =
+      req.body.deviceInfo || req.headers["user-agent"] || "Máy tính (Web)";
 
     await redis.set(
       qrKey(sessionId),
@@ -264,4 +265,3 @@ module.exports.cancelQR = async (req, res) => {
     });
   }
 };
-
