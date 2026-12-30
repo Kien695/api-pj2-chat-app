@@ -150,10 +150,11 @@ describe("room REST authorization ordering", () => {
     const handlers = getRouteHandlers(chatRouter, "/:roomChatId", "post");
 
     assert.equal(handlers[0], chatMiddleware.isAccess);
-    assert.equal(handlers[1].name, "rateLimitMiddleware");
-    assert.equal(handlers[2].name, "multerMiddleware");
-    assert.equal(handlers[3], validateUploadMiddleware.validateChatFileUploads);
-    assert.equal(handlers[4], uploadCloudMiddleware.uploadFile);
+    assert.equal(handlers[1], chatMiddleware.requireRegularChat);
+    assert.equal(handlers[2].name, "rateLimitMiddleware");
+    assert.equal(handlers[3].name, "multerMiddleware");
+    assert.equal(handlers[4], validateUploadMiddleware.validateChatFileUploads);
+    assert.equal(handlers[5], uploadCloudMiddleware.uploadFile);
   });
 
   test("authenticates and authorizes room edit before upload", () => {

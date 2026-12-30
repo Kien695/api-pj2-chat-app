@@ -20,7 +20,7 @@ const assertUpdated = (result) => {
 const addFriendRequest = (senderId, receiverId, message) =>
   runMongoTransaction(async (session) => {
     const receiverUpdate = await User.updateOne(
-      { _id: receiverId, "acceptFriends.id": { $ne: senderId } },
+      { _id: receiverId, isAiBot: { $ne: true }, "acceptFriends.id": { $ne: senderId } },
       { $push: { acceptFriends: { id: senderId, message } } },
       { session },
     );

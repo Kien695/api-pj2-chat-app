@@ -19,7 +19,7 @@ module.exports.getUserDetail = async (token) => {
     };
   } else {
     const user = await User.findById(decode.id).select(
-      "_id name email avatar",
+      "_id name email avatar aiPlan aiPlusExpiredAt",
     );
     if (!user) return null;
     return {

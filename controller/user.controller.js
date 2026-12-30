@@ -834,7 +834,7 @@ module.exports.userDetail = async (req, res) => {
   try {
     const userId = res.locals.userId;
     const user = await User.findById(userId)
-      .select("-password -refreshToken")
+      .select("name email avatar avatar_public_id background background_public_id date_of_birth mobile gender status lastActive verify_email createdAt aiPlan aiPlusStartedAt aiPlusExpiredAt")
       .lean();
     const hasPasskey = await Passkey.exists({
       user: userId,
@@ -961,14 +961,14 @@ module.exports.getUser = async (req, res) => {
     const userId = res.locals.userId;
     const myUser = await User.findById(userId);
 
-    let find = { _id: { $ne: userId } };
+    let find = { _id: { $ne: userId }, isAiBot: { $ne: true } };
 
     // Search
     const objectSearch = searchHelper(req.query);
     if (objectSearch.mobile) find.mobile = objectSearch.mobile;
 
     const users = await User.find(find).select(
-      "-password -refresh_token -googleId",
+      "name email avatar background date_of_birth mobile gender aiPlan aiPlusExpiredAt",
     );
 
     // Gắn trạng thái pending nếu user có trong requestFriends
@@ -976,7 +976,16 @@ module.exports.getUser = async (req, res) => {
       const isPending = myUser.requestFriends.some(
         (rf) => rf.id.toString() === u._id.toString(),
       );
-      return { ...u.toObject(), friendStatus: isPending ? "pending" : "none" };
+      const friendship = myUser.FriendList.find(
+        (friend) => String(friend.user_id) === String(u._id),
+      );
+      return {
+        ...u.toObject(),
+        friendStatus: isPending ? "pending" : "none",
+        FriendList: friendship
+          ? [{ user_id: userId, room_chat_id: friendship.room_chat_id }]
+          : [],
+      };
     });
 
     return res.status(200).json({
@@ -998,13 +1007,14 @@ module.exports.getAllStranger = async (req, res) => {
     const acceptFriends = myUser.acceptFriends.map((item) => item.id);
 
     const users = await User.find({
+      isAiBot: { $ne: true },
       _id: {
         $ne: userId,
         $nin: [...friendIds, ...requestFriends, ...acceptFriends],
       },
     })
       .limit(6)
-      .select("name email avatar background date_of_birth gender");
+      .select("name email avatar background date_of_birth gender aiPlan aiPlusExpiredAt");
     return res.status(200).json({
       error: false,
       success: true,
@@ -1023,13 +1033,16 @@ module.exports.friendInvite = async (req, res) => {
     const users = await User.find({
       _id: { $in: acceptFriendIds },
     }).select(
-      "name email avatar background date_of_birth mobile gender requestFriends",
+      "name email avatar background date_of_birth mobile gender requestFriends aiPlan aiPlusExpiredAt",
     );
 
     return res.status(200).json({
       success: true,
       error: false,
-      data: users,
+      data: users.map((inviter) => ({
+        ...inviter.toObject(),
+        requestFriends: inviter.requestFriends.filter((request) => String(request.id) === String(userId)),
+      })),
     });
   } catch (error) {
     return sendInternalServerError(res, error, "Get friend invites failed");
@@ -1044,7 +1057,7 @@ module.exports.friendList = async (req, res) => {
     const friendListId = friendList.map((item) => item.user_id);
     const users = await User.find({
       _id: { $in: friendListId },
-    }).select("name email avatar background date_of_birth mobile gender");
+    }).select("name email avatar background date_of_birth mobile gender aiPlan aiPlusExpiredAt");
     const usersWithInfo = users.map((user) => {
       const infoFriend = friendList.find(
         (f) => f.user_id.toString() === user._id.toString(),
@@ -1076,9 +1089,10 @@ module.exports.searchUser = async (req, res) => {
     // Tìm user khác userId và email OR mobile khớp
     const user = await User.findOne({
       _id: { $ne: userId },
+      isAiBot: { $ne: true },
       $or: [{ email: keyword }, { mobile: keyword }],
     }).select(
-      "-password -refresh_token -googleId -requestFriends -acceptFriends -FriendList",
+      "name email avatar background date_of_birth mobile gender aiPlan aiPlusExpiredAt",
     );
 
     if (!user) {

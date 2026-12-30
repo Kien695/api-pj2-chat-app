@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const RoomChat = require("../model/room-chat.model");
+const { ensureGroupInvite } = require("../service/groupInvite.service");
 const {
   requireRoomMember,
   sendRoomAuthorizationError,
@@ -104,7 +105,7 @@ module.exports.index = async (req, res) => {
       .select("title typeRoom avatar users inviteToken")
       .populate({
         path: "users.user_id",
-        select: "name email avatar date_of_birth gender mobile lastActive ",
+        select: "name email avatar date_of_birth gender mobile lastActive aiPlan aiPlusExpiredAt",
       });
 
     if (!room) {
@@ -120,7 +121,9 @@ module.exports.index = async (req, res) => {
       typeRoom: room.typeRoom,
       avatar: room.avatar,
 
-      inviteToken: room.inviteToken || "",
+      inviteToken: room.typeRoom === "group"
+        ? room.inviteToken || await ensureGroupInvite(room._id, userId)
+        : "",
     };
 
     // 3️ Lọc user KHÔNG phải là mình
@@ -143,7 +146,7 @@ module.exports.index = async (req, res) => {
 
       otherUsers = otherUser ? [otherUser] : [];
 
-      if (otherUser) {
+      if (otherUser && room.typeRoom !== "ai") {
         const otherUserId = otherUser.user_id._id;
 
         commonGroupCount = await RoomChat.countDocuments({

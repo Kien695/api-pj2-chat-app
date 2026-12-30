@@ -9,12 +9,22 @@ const {
   validateChatImageUploads,
 } = require("../middleware/validateUpload.middleware");
 const controller = require("../controller/chat.controller");
+const aiConversation = require("../controller/aiConversation.controller");
+const { checkAiPlusAccess } = require("../middleware/checkAiPlusAccess.middleware");
 const middlewareChat = require("../middleware/chat.middleware");
 const { restRateLimit } = require("../middleware/rateLimit.middleware");
 const {
   validateMessageSearch,
 } = require("../middleware/restInputValidation.middleware");
 const cloudinary = require("../middleware/uploadCloud.middleware");
+router.post("/ai/room", restRateLimit("aiChat"), checkAiPlusAccess, aiConversation.ensure);
+router.post(
+  "/:roomChatId/ai-messages",
+  middlewareChat.isAccess,
+  restRateLimit("aiChat"),
+  checkAiPlusAccess,
+  aiConversation.send,
+);
 router.get(
   "/:roomChatId/search",
   middlewareChat.isAccess,
@@ -38,6 +48,7 @@ router.get("/:roomChatId", middlewareChat.isAccess, controller.index);
 router.post(
   "/:roomChatId/images",
   middlewareChat.isAccess,
+  middlewareChat.requireRegularChat,
   restRateLimit("chatUpload"),
   chatImageUpload,
   validateChatImageUploads,
@@ -47,6 +58,7 @@ router.post(
 router.post(
   "/:roomChatId",
   middlewareChat.isAccess,
+  middlewareChat.requireRegularChat,
   restRateLimit("chatUpload"),
   chatFileUpload,
   validateChatFileUploads,

@@ -348,7 +348,11 @@ io.on("connection", async (socket) => {
           await enforceSocketRateLimit("message", userId, roomIds.length);
 
           // Xác thực toàn bộ target trước upload để tránh ghi một phần hoặc tốn phí.
-          await requireRoomMembers(roomIds, userId);
+          const authorizedRooms = await requireRoomMembers(roomIds, userId);
+          if ([...authorizedRooms.values()].some((room) => room.typeRoom === "ai")) {
+            throw new RoomAuthorizationError(403, "AI_CHAT_API_REQUIRED",
+              "Hãy gửi tin nhắn cho Trợ lý AI qua API AI.");
+          }
 
           const results = [];
           for (const authorizedRoomId of roomIds) {
@@ -376,6 +380,8 @@ io.on("connection", async (socket) => {
                 user_id: user._id,
                 content: persisted.message.content,
                 avatar: user.avatar,
+                aiPlan: user.aiPlan,
+                aiPlusExpiredAt: user.aiPlusExpiredAt,
                 images: persisted.message.images,
                 files: persisted.message.files,
                 type: persisted.message.type,
@@ -574,11 +580,14 @@ io.on("connection", async (socket) => {
       //trả về thông tin A trong danh sách lời mời kết bạn của B
       const infoUserA = await User.findOne({
         _id: myUserId,
-      }).select(" -password -googleId -refresh_token");
+      }).select("name email avatar background date_of_birth mobile gender requestFriends aiPlan aiPlusExpiredAt");
 
-      socket.broadcast.emit("SERVER_RETURN_INFO_A", {
+      io.to(userId).emit("SERVER_RETURN_INFO_A", {
         userId: userId,
-        infoUserA: infoUserA,
+        infoUserA: {
+          ...infoUserA.toObject(),
+          requestFriends: infoUserA.requestFriends.filter((request) => String(request.id) === String(userId)),
+        },
       });
 
       //trả về trạng thái nút button bên A
@@ -653,11 +662,11 @@ io.on("connection", async (socket) => {
         //trả về thông tin A trong danh sách bạn bè của B
         const infoUserA = await User.findOne({
           _id: myUserId,
-        }).select(" -password -googleId -refresh_token");
+        }).select("name email avatar background date_of_birth mobile gender aiPlan aiPlusExpiredAt");
         //trả về thông tin B trong danh sách bạn bè của A
         const infoUserB = await User.findOne({
           _id: userId,
-        }).select(" -password -googleId -refresh_token");
+        }).select("name email avatar background date_of_birth mobile gender aiPlan aiPlusExpiredAt");
         //  realtime cho 2 người
         io.to(myUserId.toString()).emit("SERVER_RETURN_LIST_FRIEND", {
           friend: infoUserB,

@@ -179,6 +179,34 @@ Lưu ý:
 - Không đưa `.env`, private VAPID key, JWT secret, SMTP password hoặc Cloudinary secret vào Git.
 - Backend hiện yêu cầu cấu hình Push Notification hợp lệ khi khởi động.
 
+### VNPay Sandbox cho AI Plus
+
+```dotenv
+NODE_ENV=development
+VNP_TMN_CODE=<ma-merchant-sandbox>
+VNP_HASH_SECRET=<khoa-ky-sandbox>
+VNP_URL=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+VNP_RETURN_URL=http://localhost:5173/vnpay-return
+VNP_QUERY_URL=https://sandbox.vnpayment.vn/merchant_webapi/api/transaction
+VNP_QUERY_IP=127.0.0.1
+```
+
+- Khởi động backend và frontend trên localhost, đăng nhập rồi chọn **Trợ lý AI → Nâng cấp qua VNPay**. API `POST /api/payment/vnpay/create-url` tạo đơn 200.000 VNĐ và trả URL thanh toán Sandbox.
+- Thanh toán bằng thông tin thử nghiệm VNPay cấp. Giữ phiên đăng nhập trên cùng trình duyệt để trang `/vnpay-return` gửi kết quả đến `POST /api/payment/vnpay/confirm-return`. Với `NODE_ENV=development`, cổng Sandbox và Return URL trên loopback, backend xác nhận trực tiếp từ Return URL sau khi kiểm tra chữ ký, chủ đơn, merchant, số tiền và trạng thái. Luồng này không cần IPN hay QueryDr.
+- Ở môi trường khác, endpoint Return tiếp tục xác minh qua QueryDr. Cả hai luồng dùng cùng giao dịch MongoDB để chuyển đơn sang `PAID` và kích hoạt Plus. Socket gửi `SERVER_AI_PLUS_UPGRADED` sau khi commit. Tải lại trang kết quả sẽ đọc cùng đơn, không cấp lại 30 ngày.
+- Với đơn cũ còn `PENDING`, mở lại URL trả về đầy đủ hoặc mở `http://localhost:5173/vnpay-return?vnp_TxnRef=<ma-don>` bằng tài khoản đã mua, rồi chọn **Kiểm tra lại** nếu cần. URL chỉ có mã đơn gọi `POST /api/payment/vnpay/orders/:txnRef/reconcile`, lấy toàn bộ dữ liệu giao dịch cần đối soát từ MongoDB và VNPay. Mỗi đơn được truy vấn tối đa một lần trong 10 giây.
+- `VNP_QUERY_URL` mặc định như trên khi dùng cổng Sandbox `sandbox.vnpayment.vn`, và cần cấu hình rõ khi dùng cổng khác. `VNP_QUERY_IP` mặc định là `127.0.0.1`. Khi triển khai IPN, đăng ký `https://<api-host>/api/payment/vnpay/ipn` với VNPay.
+
+Endpoint tham khảo theo [VNPay PAY](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html) và [VNPay QueryDr](https://sandbox.vnpayment.vn/apis/docs/truy-van-hoan-tien/querydr%26refund.html).
+
+Nếu QueryDr trả lỗi hoặc không có chữ ký hợp lệ, đơn vẫn ở `PENDING`. Tra log `vnpay_querydr_failed` và đối chiếu mã đơn trong Sandbox trước khi thanh toán đơn mới. Chạy `node --test test/vnpayPayment.test.js` để kiểm tra chữ ký, quyền sở hữu và xử lý lặp.
+
+### Phòng riêng Trợ lý AI
+
+- Tài khoản Plus mở **Trợ lý AI** ở đầu danh sách chat. Backend tìm hoặc tạo phòng bằng `POST /chat/ai/room` và kiểm tra thành viên cùng trạng thái gói khi gửi qua `POST /chat/:roomChatId/ai-messages`.
+- Phòng AI dùng lưu trữ và lịch sử tin nhắn giống chat thông thường. Sau khi hết hạn, tài khoản vẫn đọc được lịch sử của mình và cần gia hạn để gửi tiếp.
+- Trợ lý hiện chỉ hỗ trợ văn bản và trả lời mẫu trong `service/aiConversation.service.js`. Chưa có cấu hình LLM và nội dung phòng chưa được gửi tới nhà cung cấp AI.
+
 ## Chạy local
 
 Cài dependency:

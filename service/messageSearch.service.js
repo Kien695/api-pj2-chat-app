@@ -50,7 +50,7 @@ const messageBoundaryFilter = (boundary, direction) => ({
 });
 
 const populateMessageQuery = (query) => query
-  .populate({ path: "user_id", select: "name avatar" })
+  .populate({ path: "user_id", select: "name avatar aiPlan aiPlusExpiredAt" })
   .populate({ path: "content_user", select: "name avatar" });
 
 const searchRoomMessages = async ({ roomId, keyword, cursor, limit, chatModel = Chat }) => {

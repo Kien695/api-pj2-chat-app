@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const { randomUUID } = require("crypto");
+const { joinGroupByInvite } = require("../service/groupInvite.service");
 const User = require("../model/user.model");
 const RoomChat = require("../model/room-chat.model");
 const Chat = require("../model/chat.model");
@@ -95,6 +96,12 @@ module.exports.createRoomChat = async (req, res) => {
   }
 };
 
+module.exports.joinByInvite = async (req, res) => {
+  const room = await joinGroupByInvite(req.params.inviteToken, res.locals.userId);
+  if (!room) return res.status(404).json({ success: false, message: "Liên kết mời không còn hiệu lực." });
+  return res.json({ success: true, roomId: room._id });
+};
+
 module.exports.getRoomChat = async (req, res) => {
   try {
     const objectId = new mongoose.Types.ObjectId(res.locals.userId);
@@ -123,8 +130,7 @@ module.exports.getAllRoomChat = async (req, res) => {
       .sort({ createdAt: -1 })
       .populate({
         path: "users.user_id",
-        select:
-          "-password -refresh_token -googleId -FriendList -requestFriends -acceptFriends",
+        select: "name email avatar background date_of_birth mobile gender status lastActive aiPlan aiPlusExpiredAt",
       });
 
     if (roomChat) {
@@ -358,7 +364,7 @@ module.exports.removeMember = async (req, res) => {
       .select("title typeRoom avatar users")
       .populate({
         path: "users.user_id",
-        select: "name avatar lastActive",
+        select: "name avatar lastActive aiPlan aiPlusExpiredAt",
       });
     const populatedMsg = await Chat.findById(mutation.systemMessage._id)
       .populate("user_id", "name")
@@ -429,7 +435,7 @@ module.exports.leaveGroup = async (req, res) => {
       .select("title typeRoom avatar users")
       .populate({
         path: "users.user_id",
-        select: "name avatar lastActive",
+        select: "name avatar lastActive aiPlan aiPlusExpiredAt",
       });
     const populatedMsg = await Chat.findById(mutation.systemMessage._id)
       .populate("user_id", "name")

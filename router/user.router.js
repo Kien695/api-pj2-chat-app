@@ -134,6 +134,7 @@ router.post(
   roomController.createRoomChat,
 );
 router.get("/getRoom", middleware.auth, roomController.getRoomChat);
+router.post("/groups/invite/:inviteToken/join", middleware.auth, restRateLimit("roomMutation"), roomController.joinByInvite);
 router.patch(
   "/editRoom/:id",
   middleware.auth,

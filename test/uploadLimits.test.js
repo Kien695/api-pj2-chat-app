@@ -40,10 +40,10 @@ test("auth and room authorization run before upload allocation", () => {
   );
   assert.match(
     chatRouter,
-    /"\/:roomChatId",\s*middlewareChat\.isAccess,\s*restRateLimit\("chatUpload"\),\s*chatFileUpload,/,
+    /"\/:roomChatId",\s*middlewareChat\.isAccess,\s*middlewareChat\.requireRegularChat,\s*restRateLimit\("chatUpload"\),\s*chatFileUpload,/,
   );
   assert.match(
     chatRouter,
-    /"\/:roomChatId\/images",\s*middlewareChat\.isAccess,\s*restRateLimit\("chatUpload"\),\s*chatImageUpload,\s*validateChatImageUploads,\s*cloudinary\.uploadImages,/,
+    /"\/:roomChatId\/images",\s*middlewareChat\.isAccess,\s*middlewareChat\.requireRegularChat,\s*restRateLimit\("chatUpload"\),\s*chatImageUpload,\s*validateChatImageUploads,\s*cloudinary\.uploadImages,/,
   );
 });

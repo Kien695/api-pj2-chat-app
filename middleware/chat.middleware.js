@@ -28,3 +28,9 @@ const authorize = (policy) => async (req, res, next) => {
 
 module.exports.isAccess = authorize(requireRoomMember);
 module.exports.isGroupAdmin = authorize(requireGroupAdmin);
+module.exports.requireRegularChat = (_req, res, next) => {
+  if (res.locals.roomChat.typeRoom === "ai") {
+    return res.status(403).json({ success: false, message: "Phòng Trợ lý AI chỉ hỗ trợ tin nhắn văn bản qua API AI." });
+  }
+  return next();
+};

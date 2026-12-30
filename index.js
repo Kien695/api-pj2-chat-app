@@ -6,9 +6,11 @@ const cookieParser = require("cookie-parser");
 const jsonWebToken = require("jsonwebtoken");
 const helmet = require("helmet");
 const database = require("./config/database");
+const Payment = require("./model/payment.model");
 const { app, server, getIO } = require("./socket/index");
 const client = require("./config/redis");
 const { listen, shutdownServices } = require("./utils/serverLifecycle");
+const { startAiPlanCron, stopAiPlanCron } = require("./service/aiPlanCron.service");
 const {
   startMediaCleanupWorker,
   stopMediaCleanupWorker,
@@ -71,6 +73,7 @@ async function shutdown(signal, exitCode = 0) {
 
   console.log(`Shutting down server: ${signal}`);
   try {
+    await stopAiPlanCron();
     await stopCallTimeoutWorker();
     await stopPushNotificationWorker();
     await stopPresenceCleanupWorker();
@@ -100,6 +103,7 @@ async function startServer() {
 
     await database.connect();
     await ensureCriticalDatabaseIndexes();
+    await Payment.createIndexes();
     await client.connect();
     socketRedisAdapter = await attachSocketRedisAdapter({
       io: getIO(),
@@ -110,6 +114,7 @@ async function startServer() {
     router(app);
 
     await listen(server, port);
+    startAiPlanCron(getIO());
     startCallTimeoutWorker(getIO());
     startPushNotificationWorker();
     startPresenceCleanupWorker(getIO());

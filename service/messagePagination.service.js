@@ -134,7 +134,7 @@ const getMessagePage = async ({
     .find(filter)
     .sort({ createdAt: -1, _id: -1 })
     .limit(pageSize + 1)
-    .populate({ path: "user_id", select: "name avatar " })
+    .populate({ path: "user_id", select: "name avatar aiPlan aiPlusExpiredAt" })
     .populate({ path: "content_user", select: "name avatar " });
 
   const hasMore = rows.length > pageSize;
@@ -185,7 +185,7 @@ const getMessageCatchUpPage = async ({
     })
     .sort({ createdAt: 1, _id: 1 })
     .limit(pageSize + 1)
-    .populate({ path: "user_id", select: "name avatar " })
+    .populate({ path: "user_id", select: "name avatar aiPlan aiPlusExpiredAt" })
     .populate({ path: "content_user", select: "name avatar " });
 
   const hasMore = rows.length > pageSize;
